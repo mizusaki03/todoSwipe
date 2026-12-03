@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>タスク整理</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1b2330;--mut:#6b7686;--line:#dde2ea;--acc:#2447d8;--onacc:#fff;--up:#2f9e6b;--dn:#d9822b;--top:#2447d8;--fin:#8a5cc2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--card:#1b212b;--ink:#e8ecf2;--mut:#93a0b2;--line:#2a3340;--acc:#7b97ff;--onacc:#10151f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161d;--card:#1b212b;--ink:#e8ecf2;--mut:#93a0b2;--line:#2a3340;--acc:#7b97ff;--onacc:#10151f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:0 14px 150px}
+header{display:flex;align-items:center;gap:8px;padding:16px 0 10px}
+h1{font-size:20px;margin:0;font-weight:700}
+.sp{flex:1}.cnt{color:var(--mut);font-size:14px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.g{background:transparent;border-color:transparent;color:var(--acc);padding:8px}
+button.pri,button.ok{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.hd{display:flex;align-items:stretch;cursor:pointer;min-height:52px}
+.bar{display:block;width:8px;flex:none}
+.t{padding:14px 12px;flex:1;word-break:break-word}
+.meta{color:var(--mut);font-size:13px;padding:14px 12px 0 0;white-space:nowrap}
+.ops{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px 20px}
+.empty{text-align:center;color:var(--mut);padding:80px 0;font-size:56px;margin:0}
+.dock{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:0 16px;max-width:560px;margin:0 auto;pointer-events:none}
+.dock>*{pointer-events:auto}
+.fab{width:60px;height:60px;border-radius:50%;background:var(--acc);color:var(--onacc);border:0;font-size:30px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pill{border-radius:999px;padding:12px 18px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:50;max-width:92vw}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);padding:4px 10px}
+#sheet .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40}
+#sheet .panel{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto}
+input[type=text],textarea,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+select{width:auto;padding:8px}
+textarea{height:160px;font-size:12px}
+.cols{display:flex;gap:10px;margin:12px 0}
+.cols button{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid transparent}
+.cols button.on{border-color:var(--ink)}
+.r{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.modes{display:grid;gap:12px;margin-top:20px}
+.big{text-align:center;padding:44px 20px;border-radius:16px}
+.big b{display:block;font-size:22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:6px}
+.card{position:relative;width:100%;min-height:240px;background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+.card .bar{width:12px}
+.card p{margin:0;padding:28px 20px;font-size:22px;font-weight:600;flex:1;align-self:center;word-break:break-word}
+.lab{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-weight:700;font-size:18px;padding:4px 14px;border-radius:999px;border:2px solid currentColor;background:var(--card);pointer-events:none;opacity:0}
+.lab.right{color:var(--up)}.lab.left{color:var(--dn)}.lab.up{color:var(--top)}.lab.down{color:var(--fin)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.q{margin:0;color:var(--mut)}
+.cc{display:flex;align-items:stretch;width:100%;padding:0;min-height:96px;border-radius:14px;text-align:left;overflow:hidden}
+.cc .bar{width:10px}.cc div{padding:14px;flex:1;font-size:18px;font-weight:600;word-break:break-word}.cc small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.done{text-align:center;padding:60px 0;display:grid;gap:12px;justify-items:center}
+.set{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut);font-size:14px;margin-bottom:12px}
+.ic{min-width:44px;min-height:44px;font-size:18px}.pill.ic{width:56px;height:56px;padding:0;font-size:24px}
+header{flex-wrap:wrap}button.g{min-height:44px;padding:8px 12px}
+.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button:has(.i){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.fab{display:flex;align-items:center;justify-content:center}.fab .i{width:28px;height:28px}
+.ops{flex-direction:column;gap:10px}.og{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.og small{color:var(--mut);font-size:12px;width:48px}
+button.dn{color:#d9363e;border-color:currentColor}
+.empty{font-size:16px;padding:80px 20px;line-height:1.8}
+.sec{font-weight:700;font-size:14px;margin:16px 0 6px}.lbl{color:var(--mut);font-size:14px;margin:12px 0 0}
+.desc{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:6px}
+.dp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:340px}.dp button{min-height:48px;padding:8px 4px}.dp .u{grid-area:1/2}.dp .l{grid-area:2/1}.dp .r2{grid-area:2/3}.dp .d{grid-area:3/2}
+.done b{font-size:22px}
+.glow{position:fixed;z-index:60;pointer-events:none;opacity:0;animation:gl .8s ease-out forwards}
+.glow.right{top:0;bottom:0;right:0;width:110px;background:linear-gradient(to left,var(--c),transparent)}
+.glow.left{top:0;bottom:0;left:0;width:110px;background:linear-gradient(to right,var(--c),transparent)}
+.glow.up{top:0;left:0;right:0;height:110px;background:linear-gradient(to bottom,var(--c),transparent)}
+.glow.down{bottom:0;left:0;right:0;height:110px;background:linear-gradient(to top,var(--c),transparent)}
+@keyframes gl{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--up:#58d29b;--dn:#f0a45a;--top:#7b97ff;--fin:#b794e8}button.dn{color:#ff7b80}}
+:root[data-theme="dark"]{--up:#58d29b;--dn:#f0a45a;--top:#7b97ff;--fin:#b794e8}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="sheet"></div>
+<script>
+// ===== 定数（調整はここだけ） =====
+const PFX='tsk_',KEY=PFX+'v1',OLD='taskapp.v1';
+const COLORS=['#e5484d','#f5a524','#3fb27f','#2f9fd8','#5b5bd6','#c0589e'];
+const CFG={up:0.10,down:0.05,swipe:80,toast:5000,page:50,hist:20,maxDone:500,keepDefault:90};
+const LB={right:'→ 上げる',left:'← 下げる',up:'↑ 最優先',down:'↓ 完了'};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bar=c=>`<i class="bar" style="background:${c||'transparent'}"></i>`;
+const fmt=t=>new Date(t).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'});
+
+// ===== 状態 =====
+function norm(j){return {v:1,tasks:j.tasks||{},order:j.order||[],pairs:j.pairs||[],keep:j.keep===undefined?CFG.keepDefault:j.keep}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD));if(j&&j.v===1)return norm(j)}catch(e){}return norm({})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){showToast('保存できませんでした。端末の空き容量を確認してください')}}
+let S=load(),view='list',shown=CFG.page,open=null,ses=null,arm=null,sc=null,undo=[],busy=0,obs=null,tmr=null,tundo=null;
+
+function snap(){hideToast();undo.push(JSON.stringify({t:S.tasks,o:S.order,p:S.pairs}));if(undo.length>CFG.hist)undo.shift()}
+function restore(){const s=undo.pop();if(!s)return false;const j=JSON.parse(s);S.tasks=j.t;S.order=j.o;S.pairs=j.p;save();return true}
+
+// ===== 並び操作 =====
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pk=(a,b)=>[a,b].sort().join('|');
+function rmPairs(id){S.pairs=S.pairs.filter(p=>!p.split('|').includes(id))}
+function mv(id,to){const o=S.order;o.splice(o.indexOf(id),1);o.splice(Math.max(0,Math.min(o.length,to)),0,id)}
+function act(id,k){const n=S.order.length,p=S.order.indexOf(id);
+ if(k==='top')mv(id,0);
+ else if(k==='up')mv(id,p-Math.max(1,Math.round(n*CFG.up)));
+ else if(k==='down')mv(id,p+Math.max(1,Math.round(n*CFG.down)));
+ else if(k==='up1')mv(id,p-1);
+ else if(k==='dn1')mv(id,p+1);
+ else if(k==='end')mv(id,n-1);
+ S.tasks[id].lastAdjustedAt=Date.now();rmPairs(id)}
+const parseLines=v=>v.split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•・●]|\d+[.)．、])\s*/,'').trim().slice(0,100)).filter(Boolean);
+function addTasks(titles,color){const ids=titles.map(title=>{const id=uid();S.tasks[id]={id,title,color:color||null,status:'active',createdAt:Date.now(),lastAdjustedAt:null};return id});S.order.splice(Math.floor(S.order.length/2),0,...ids)}
+function finish(id){const t=S.tasks[id];t.status='done';t.completedAt=Date.now();delete t.createdAt;delete t.lastAdjustedAt;S.order=S.order.filter(x=>x!==id);rmPairs(id)}
+function remove(id){delete S.tasks[id];S.order=S.order.filter(x=>x!==id);rmPairs(id)}
+function doneIds(){return Object.keys(S.tasks).filter(i=>S.tasks[i].status==='done').sort((a,b)=>S.tasks[b].completedAt-S.tasks[a].completedAt)}
+function purge(){const ids=doneIds();const lim=S.keep?Date.now()-S.keep*864e5:0;
+ ids.forEach((id,i)=>{if((lim&&S.tasks[id].completedAt<lim)||i>=CFG.maxDone)delete S.tasks[id]})}
+
+// ===== 画面 =====
+function go(v){view=v;arm=null;shown=CFG.page;open=null;render();window.scrollTo(0,0)}
+function render(){
+ $('#app').innerHTML=({list:vList,done:vDone,mode:vMode,indiv:vIndiv,cmp:vCmp})[view]();
+ if(view==='indiv')bindCard();
+ if(obs)obs.disconnect();
+ const m=$('#more');if(m){obs=new IntersectionObserver(es=>{if(es[0].isIntersecting){shown+=CFG.page;render()}});obs.observe(m)}}
+
+const P={ok:'M5 12l5 5 10-10',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',up:'M12 19V5M5 12l7-7 7 7',down:'M12 5v14M5 12l7 7 7-7',left:'M19 12H5M12 5l-7 7 7 7',right:'M5 12h14M12 5l7 7-7 7',x:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',top:'M5 4h14M12 20V8M6 14l6-6 6 6',end:'M5 20h14M12 4v12M6 10l6 6 6-6'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+function vList(){const o=S.order;
+ let h=`<header><h1>タスク整理</h1><span class="cnt">未完了 ${o.length}件</span><span class="sp"></span><button class="g" data-a="goDone">完了済み</button><button class="g" data-a="data">バックアップ</button></header>`;
+ if(!o.length)h+=`<p class="empty">タスクがありません。<br>右下の＋から追加できます。</p>`;
+ else{h+='<main>';o.slice(0,shown).forEach(id=>{const t=S.tasks[id],x=open===id;
+  h+=`<div class="row" data-id="${id}"><div class="hd" data-a="tog">${bar(t.color)}<span class="t">${esc(t.title)}</span></div>`+
+  (x?`<div class="ops"><div class="og"><small>操作</small><button class="ok" data-a="fin">${I('ok')} 完了</button><button class="dn" data-a="del">${I('trash')} 削除</button></div><div class="og"><small>優先度</small><button data-a="top">${I('top')} 先頭へ</button><button data-a="up1">${I('up')} 1つ上</button><button data-a="dn1">${I('down')} 1つ下</button><button data-a="end">${I('end')} 末尾へ</button></div></div>`:'')+`</div>`});
+  h+='</main>';if(shown<o.length)h+='<div id="more" style="height:1px"></div>'}
+ return h+`<div class="dock"><button class="pill" data-a="org">優先度整理</button><button class="fab" data-a="add" aria-label="新規タスク">${I('plus')}</button></div>`}
+
+function vMode(){const n=S.order.length;
+ return `<header><button class="g" data-a="back">${I('left')} 戻る</button></header><main class="modes"><button class="big" data-a="startI" ${n<1?'disabled':''}><b>個別調整</b><span class="desc">1枚ずつスワイプして仕分けます</span></button><button class="big" data-a="startC" ${n<2?'disabled':''}><b>比較調整</b><span class="desc">2件を見比べて、どちらが優先か選びます${n<2?'（2件以上で利用可）':''}</span></button></main>`}
+
+function cur(){while(ses.i<ses.q.length){const t=S.tasks[ses.q[ses.i]];if(t&&t.status==='active')return t;ses.i++}return null}
+function vIndiv(){const t=cur();
+ if(!t)return `<div class="done"><b>整理が完了しました</b><span class="cnt">${ses.q.length}件を仕分けました</span><button class="pri" data-a="end">一覧へ戻る</button></div>`;
+ const rem=ses.q.slice(ses.i).filter(i=>S.tasks[i]&&S.tasks[i].status==='active').length;
+ return `<header><button class="g" data-a="end">${I('x')} 終了</button><span class="sp"></span><span class="cnt">残り${rem}枚</span></header>
+ <main class="stage"><div class="card" id="card">${bar(t.color)}<span class="lab" id="lab"></span><p>${esc(t.title)}</p></div>
+ <p class="q">カードをスワイプ、またはボタンで操作</p>
+ <div class="dp"><button class="u" data-a="sw" data-d="up">${I('up')} 最優先</button><button class="l" data-a="sw" data-d="left">${I('left')} 下げる</button><button class="r2" data-a="sw" data-d="right">上げる ${I('right')}</button><button class="d" data-a="sw" data-d="down">${I('down')} 完了</button></div>
+ <div class="btns"><button data-a="iundo" ${ses.hist.length?'':'disabled'}>${I('undo')} 元に戻す</button></div></main>`}
+
+function cands(){const o=S.order,r=[];for(let i=0;i<o.length-1;i++){const k=pk(o[i],o[i+1]);if(!S.pairs.includes(k)&&!ses.skip.has(k))r.push([o[i],o[i+1]])}return r}
+function pick(){const c=cands();return c.length?c[Math.floor(Math.random()*c.length)]:null}
+function vCmp(){
+ const U=`<button data-a="cundo" ${ses.hist.length?'':'disabled'}>${I('undo')} 元に戻す</button>`;
+ if(!ses.pair)return `<div class="done"><b>比較できる組はありません</b><span class="cnt">隣り合う全ての組を比較済みです</span><div class="btns"><button data-a="rstC">比較履歴をリセットして続ける</button>${U}</div><button class="pri" data-a="end">一覧へ戻る</button></div>`;
+ const [a,b]=ses.pair.map(i=>S.tasks[i]);
+ const cc=(t,l,k)=>`<button class="cc" data-a="${k}">${bar(t.color)}<div><small>${l}</small>${esc(t.title)}</div></button>`;
+ return `<header><button class="g" data-a="end">${I('x')} 終了</button><span class="sp"></span><span class="cnt">未比較 ${cands().length}組</span></header>
+ <main class="stage"><p class="q">どちらの優先度が高い？</p>${cc(a,'上のタスク','pt')}${cc(b,'下のタスク','pb')}
+ <div class="btns"><button data-a="same">同じくらい</button><button data-a="skp">スキップ</button>${U}</div></main>`}
+
+function vDone(){const ids=doneIds();
+ const ar=(k,l)=>arm===k?'もう一度押して確定':l;
+ return `<header><button class="g" data-a="back">${I('left')} 戻る</button><h1>完了済み</h1><span class="sp"></span><span class="cnt">${ids.length}件</span></header>
+ <p class="sec">自動削除</p><div class="set"><select id="keep">${[[30,'30日'],[90,'90日'],[0,'']].map(([v,l])=>`<option value="${v}" ${S.keep===v?'selected':''}>${l?l+'たったら自動で削除':'自動で削除しない'}</option>`).join('')}</select></div>
+ <p class="sec">まとめて削除</p><div class="set"><select id="od">${[7,30,90].map(d=>`<option value="${d}">${d}日より前</option>`).join('')}</select>の完了済みを<button class="dn" data-a="old">${ar('old','削除')}</button></div><div class="set"><button class="dn" data-a="all">${ar('all','完了済みを全て削除')}</button></div>
+ <main>${ids.length?ids.map(id=>{const t=S.tasks[id];return `<div class="row" data-id="${id}"><div class="hd" style="cursor:default">${bar(t.color)}<span class="t">${esc(t.title)}</span><span class="meta">${fmt(t.completedAt)}</span></div><div class="ops"><div class="og"><button data-a="ret">${I('undo')} 未完了に戻す</button><button class="dn" data-a="del">${I('trash')} 削除</button></div></div></div>`}).join(''):'<p class="empty">完了したタスクはありません</p>'}</main>`}
+
+// ===== トースト・シート =====
+function hideToast(){clearTimeout(tmr);$('#toast').style.display='none';tundo=null}
+function showToast(msg,fn){const el=$('#toast');clearTimeout(tmr);tundo=fn||null;el.innerHTML=esc(msg)+(fn?` <button data-a="tu">${I('undo')} 元に戻す</button>`:'');el.style.display='flex';tmr=setTimeout(hideToast,CFG.toast)}
+function closeSheet(){arm=null;$('#sheet').innerHTML=''}
+function openSheet(kind){const s=$('#sheet');
+ if(kind==='add'){sc=null;
+  s.innerHTML=`<div class="scrim" data-a="close"></div><div class="panel"><textarea id="ti" style="height:96px;font-size:16px" placeholder="タスク名を入力（改行で複数追加）" autocomplete="off"></textarea><p class="lbl">色（任意）</p><div class="cols">${COLORS.map((c,i)=>`<button data-a="col" data-c="${c}" style="background:${c}" aria-label="色${i+1}"></button>`).join('')}</div><div class="r"><button class="g" data-a="close">閉じる</button><button class="pri" id="ag" data-a="addgo">追加</button></div></div>`;
+  const ti=$('#ti');ti.focus();
+  ti.oninput=()=>{const n=parseLines(ti.value).length;$('#ag').textContent=n>1?'追加（'+n+'件）':'追加'};
+  ti.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();H.addgo()}}}
+ else{s.innerHTML=`<div class="scrim" data-a="close"></div><div class="panel"><p class="sec" style="margin-top:0">バックアップ</p><p class="q">書き出し：下の文字列をコピーして保管します。<br>読み込み：文字列を貼り付けると、今のデータを置き換えます。</p><textarea id="dj" style="margin-top:8px"></textarea><div class="r"><button class="g" data-a="close">閉じる</button><button data-a="copy">書き出し（コピー）</button><button class="dn" data-a="imp">読み込む</button></div></div>`;$('#dj').value=JSON.stringify(S)}}
+
+// ===== 個別調整のスワイプ =====
+function dir(dx,dy){if(!dx&&!dy)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
+function bindCard(){const c=$('#card');if(!c)return;const lab=$('#lab');let x0,y0,dx=0,dy=0,on=0;
+ c.onpointerdown=e=>{if(busy)return;on=1;x0=e.clientX;y0=e.clientY;c.setPointerCapture(e.pointerId);c.style.transition='none'};
+ c.onpointermove=e=>{if(!on)return;dx=e.clientX-x0;dy=e.clientY-y0;c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/20}deg)`;
+  const d=dir(dx,dy),m=Math.max(Math.abs(dx),Math.abs(dy));lab.textContent=d?LB[d]:'';lab.className='lab '+(d||'');lab.style.opacity=Math.min(1,m/CFG.swipe)};
+ c.onpointerup=c.onpointercancel=()=>{if(!on)return;on=0;const d=dir(dx,dy),m=Math.max(Math.abs(dx),Math.abs(dy));
+  if(d&&m>CFG.swipe)fly(d);else{c.style.transition='transform .2s';c.style.transform='';lab.style.opacity=0}dx=dy=0}}
+function flash(d){const g=document.createElement('div');g.className='glow '+d;g.style.setProperty('--c',{right:'var(--up)',left:'var(--dn)',up:'var(--top)',down:'var(--fin)'}[d]);document.body.appendChild(g);setTimeout(()=>g.remove(),850)}
+function fly(d){if(busy)return;busy=1;flash(d);const c=$('#card'),v={right:[500,0],left:[-500,0],up:[0,-600],down:[0,600]}[d];
+ c.style.transition='transform .18s,opacity .18s';c.style.transform=`translate(${v[0]}px,${v[1]}px)`;c.style.opacity=0;
+ setTimeout(()=>{busy=0;apply(d)},180)}
+function apply(d){const t=cur();if(!t)return;const id=t.id;snap();ses.hist.push(1);
+ if(d==='right')act(id,'up');else if(d==='left')act(id,'down');else if(d==='up')act(id,'top');else finish(id);
+ ses.i++;save();render()}
+
+// ===== 比較調整 =====
+function cdo(kind){const [a,b]=ses.pair;snap();ses.hist.push({pair:ses.pair,s:1});
+ const k=pk(a,b);if(!S.pairs.includes(k))S.pairs.push(k);
+ if(kind==='b'){const o=S.order,i=o.indexOf(a);o[i]=b;o[i+1]=a;S.tasks[a].lastAdjustedAt=S.tasks[b].lastAdjustedAt=Date.now()}
+ save();ses.pair=pick();render()}
+
+// ===== ハンドラ =====
+const H={
+ tog:(id)=>{open=open===id?null:id;render()},
+ fin:(id)=>{snap();finish(id);save();open=null;render();showToast('完了にしました',()=>{restore();render()})},
+ del:(id)=>{snap();remove(id);save();open=null;render();showToast('削除しました',()=>{restore();render()})},
+ top:(id)=>{snap();act(id,'top');save();render()},up1:(id)=>{snap();act(id,'up1');save();render()},
+ dn1:(id)=>{snap();act(id,'dn1');save();render()},end:(id,b)=>{if(view==='list'){snap();act(id,'end');save();render()}else{ses=null;go('list')}},
+ ret:(id)=>{snap();const t=S.tasks[id];t.status='active';t.createdAt=Date.now();t.lastAdjustedAt=null;delete t.completedAt;S.order.splice(Math.floor(S.order.length/2),0,id);save();render();showToast('未完了に戻しました',()=>{restore();render()})},
+ goDone:()=>go('done'),back:()=>go('list'),org:()=>go('mode'),
+ add:()=>openSheet('add'),data:()=>openSheet('data'),close:closeSheet,
+ col:(id,b)=>{sc=sc===b.dataset.c?null:b.dataset.c;document.querySelectorAll('.cols button').forEach(x=>x.classList.toggle('on',x.dataset.c===sc))},
+ addgo:()=>{const i=$('#ti'),v=parseLines(i.value);if(!v.length){i.focus();return}addTasks(v,sc);save();render();i.value='';$('#ag').textContent='追加';showToast(v.length>1?v.length+'件追加しました':'追加しました');sc=null;document.querySelectorAll('.cols button').forEach(x=>x.classList.remove('on'));i.focus()},
+ copy:()=>{const t=$('#dj');t.select();try{navigator.clipboard.writeText(t.value).then(()=>showToast('コピーしました'),()=>document.execCommand('copy'))}catch(e){try{document.execCommand('copy')}catch(_){}}},
+ imp:(id,b)=>{if(arm!=='imp'){arm='imp';b.textContent='上書きする（もう一度押す）';return}arm=null;try{const j=JSON.parse($('#dj').value);if(j.v!==1||typeof j.tasks!=='object')throw 0;S=norm(j);undo=[];save();closeSheet();go('list');showToast('読み込みました')}catch(e){showToast('読み込めません。コピーした文字列をそのまま貼り付けてください')}},
+ tu:()=>{const f=tundo;hideToast();f&&f()},
+ startI:()=>{const ids=[...S.order].sort((a,b)=>(S.tasks[a].lastAdjustedAt||0)-(S.tasks[b].lastAdjustedAt||0));ses={q:ids,i:0,hist:[]};go('indiv')},
+ sw:(id,b)=>fly(b.dataset.d),
+ iundo:()=>{if(!ses.hist.length)return;ses.hist.pop();if(restore()){ses.i=Math.max(0,ses.i-1)}render()},
+ startC:()=>{ses={skip:new Set(),hist:[],pair:null};ses.pair=pick();go('cmp')},
+ pt:()=>cdo('t'),pb:()=>cdo('b'),same:()=>cdo('t'),
+ skp:()=>{ses.hist.push({pair:ses.pair,s:0});ses.skip.add(pk(...ses.pair));ses.pair=pick();render()},
+ cundo:()=>{const e=ses.hist.pop();if(!e)return;if(e.s)restore();else ses.skip.delete(pk(...e.pair));ses.pair=e.pair;render()},
+ rstC:()=>{S.pairs=[];ses.skip=new Set();save();ses.pair=pick();render()},
+ old:(id,b)=>{if(arm!=='old'){arm='old';render();return}const d=+$('#od').value,lim=Date.now()-d*864e5;snap();doneIds().forEach(i=>{if(S.tasks[i].completedAt<lim)delete S.tasks[i]});arm=null;save();render()},
+ all:()=>{if(arm!=='all'){arm='all';render();return}snap();doneIds().forEach(i=>delete S.tasks[i]);arm=null;save();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('[data-id]');const f=H[b.dataset.a];if(f)f(r&&r.dataset.id,b)});
+document.addEventListener('change',e=>{if(e.target.id==='keep'){S.keep=+e.target.value;save()}});
+
+purge();save();render();
+</script>
+</body>
+</html>
