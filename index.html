@@ -64,6 +64,7 @@ header{flex-wrap:wrap}button.g{min-height:44px;padding:8px 12px}
 button:has(.i){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .fab{display:flex;align-items:center;justify-content:center}.fab .i{width:28px;height:28px}
 .ops{flex-direction:column;gap:10px}.og{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.og small{color:var(--mut);font-size:12px;width:48px}
+.gr{display:grid;grid-template-columns:48px 1fr 1fr;gap:6px}.gr small{align-self:center}.gr button{padding:8px 4px}
 button.dn{color:#d9363e;border-color:currentColor}
 .empty{font-size:16px;padding:80px 20px;line-height:1.8}
 .sec{font-weight:700;font-size:14px;margin:16px 0 6px}.lbl{color:var(--mut);font-size:14px;margin:12px 0 0}
@@ -142,7 +143,7 @@ function vList(){const o=S.order;
  if(!o.length)h+=`<p class="empty">タスクがありません。<br>右下の＋から追加できます。</p>`;
  else{h+='<main>';o.slice(0,shown).forEach(id=>{const t=S.tasks[id],x=open===id;
   h+=`<div class="row" data-id="${id}"><div class="hd" data-a="tog">${bar(t.color)}<span class="t">${esc(t.title)}</span></div>`+
-  (x?`<div class="ops"><div class="og"><small>操作</small><button class="ok" data-a="fin">${I('ok')} 完了</button><button class="dn" data-a="del">${I('trash')} 削除</button></div><div class="og"><small>優先度</small><button data-a="top">${I('top')} 先頭へ</button><button data-a="up1">${I('up')} 1つ上</button><button data-a="dn1">${I('down')} 1つ下</button><button data-a="end">${I('end')} 末尾へ</button></div></div>`:'')+`</div>`});
+  (x?`<div class="ops"><div class="og gr"><small>操作</small><button class="ok" data-a="fin">${I('ok')} 完了</button><button class="dn" data-a="del">${I('trash')} 削除</button></div><div class="og gr"><small style="grid-row:span 2">優先度</small><button data-a="top">${I('top')} 先頭へ</button><button data-a="up1">${I('up')} 1つ上</button><button data-a="end">${I('end')} 末尾へ</button><button data-a="dn1">${I('down')} 1つ下</button></div></div>`:'')+`</div>`});
   h+='</main>';if(shown<o.length)h+='<div id="more" style="height:1px"></div>'}
  return h+`<div class="dock"><button class="pill" data-a="org">優先度整理</button><button class="fab" data-a="add" aria-label="新規タスク">${I('plus')}</button></div>`}
 
